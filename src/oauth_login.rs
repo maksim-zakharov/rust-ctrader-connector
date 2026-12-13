@@ -215,9 +215,12 @@ fn html_page(title: &str, message: &str) -> String {
 fn open_in_browser(url: &str) -> Result<()> {
     #[cfg(target_os = "windows")]
     {
-        // `start` через cmd ломает URL с `&`; PowerShell Start-Process — безопаснее.
+        // URL с `&` нельзя передавать отдельным аргументом после -Command —
+        // PowerShell парсит его как оператор. Вся команда — одна строка в кавычках.
+        let escaped = url.replace('\'', "''");
+        let ps = format!("Start-Process '{escaped}'");
         std::process::Command::new("powershell")
-            .args(["-NoProfile", "-Command", "Start-Process", url])
+            .args(["-NoProfile", "-Command", &ps])
             .spawn()
             .map_err(|e| Error::auth(format!("не открылся браузер: {e}")))?;
         return Ok(());
