@@ -12,7 +12,7 @@ repository = "https://github.com/maksim-zakharov/rust-ctrader-connector"
 
 [features]
 default = []
-live = ["dep:dotenvy"]
+live = []
 
 [dependencies]
 bytes = "1"
@@ -37,7 +37,7 @@ async-trait = "0.1"
 dashmap = "6"
 parking_lot = "0.12"
 rand = "0.8"
-dotenvy = { version = "0.15", optional = true }
+dotenvy = "0.15"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [build-dependencies]
@@ -55,7 +55,10 @@ rustls-pemfile = "2"
 [[bin]]
 name = "mock-server"
 path = "src/bin/mock_server.rs"
-required-features = []
+
+[[bin]]
+name = "oauth-login"
+path = "src/bin/oauth_login.rs"
 
 [package.metadata.docs.rs]
 all-features = true

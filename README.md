@@ -35,15 +35,28 @@ async fn main() -> rust_ctrader_connector::Result<()> {
 }
 ```
 
-## Auth
+## Auth / OAuth login (локально)
 
-1. OAuth authorize URL: `authorize_url(client_id, redirect_uri, OAuthScope::Trading)`
-2. Обмен code → tokens: `exchange_code(...)` → `https://openapi.ctrader.com/apps/token`
-3. Refresh: REST `refresh_access_token` или protobuf `refresh_token_protobuf`
-4. На сокете: `application_auth` → `accounts_by_access_token` → `account_auth`
-5. Connect HTTP (Bearer): `profile`, `trading_accounts`
+`clientId` + `clientSecret` авторизуют только **приложение**. Для аккаунта нужен OAuth access token.
 
-Playground-токены можно положить в `.env` (см. `.env.example`).
+### Один раз
+
+1. В [Open API portal](https://openapi.ctrader.com/) → приложение → **Redirect URIs** добавь ровно:
+   `http://127.0.0.1:18765/callback`
+2. В `.env`: `CTRADER_CLIENT_ID`, `CTRADER_CLIENT_SECRET`, `CTRADER_REDIRECT_URI` (уже в `.env.example`).
+3. Запусти логин — откроется браузер, ты выдаёшь доступ, редирект на localhost, токены пишутся в **`.ctrader-session.json`** (в `.gitignore`):
+
+```bash
+cargo run --bin oauth-login
+```
+
+Повторно авторизоваться не нужно: live-тесты читают сессию и при истечении access делают refresh.
+
+### Программно
+
+1. `authorize_url` / `run_oauth_login`
+2. `exchange_code` / `refresh_access_token`
+3. Сокет: `application_auth` → `accounts_by_access_token` → `account_auth`
 
 ## Транспорты
 
@@ -65,7 +78,8 @@ cargo run --bin mock-server   # MOCK_PORT=15035
 Live (demo):
 
 ```bash
-cp .env.example .env   # заполнить
+# .env + redirect URI в portal (см. Auth выше)
+cargo run --bin oauth-login
 cargo test --features live --test live_demo -- --ignored --nocapture
 ```
 

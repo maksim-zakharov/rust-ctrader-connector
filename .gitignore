@@ -18,6 +18,8 @@
 .env
 .env.*
 !.env.example
+.ctrader-session.json
+*.ctrader-session.json
 
 # --- IDE / editor ---
 .idea/

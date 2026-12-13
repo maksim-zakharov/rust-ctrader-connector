@@ -21,3 +21,8 @@ temp/
 # IDE (сам редактор уже знает свои метаданные)
 .idea/
 .vscode/
+
+# OAuth session (токены)
+.ctrader-session.json
+*.ctrader-session.json
+

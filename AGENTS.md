@@ -13,7 +13,8 @@ cargo test
 Live (опционально):
 
 ```bash
-# заполнить .env из .env.example
+# .env: CTRADER_CLIENT_ID/SECRET; portal Redirect URI = http://127.0.0.1:18765/callback
+cargo run --bin oauth-login          # → .ctrader-session.json (gitignore)
 cargo test --features live --test live_demo -- --ignored --nocapture
 ```
 
