@@ -33,17 +33,31 @@ fn env_optional(key: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn live_client() -> OpenApiClient {
+fn live_client_for(is_live_account: bool) -> OpenApiClient {
     load_env();
-    let env_name = env::var("CTRADER_ENV").unwrap_or_else(|_| "demo".into());
-    let mut cfg = if env_name.eq_ignore_ascii_case("live") {
+    let mut cfg = if is_live_account {
         Config::live()
     } else {
         Config::demo()
     };
+    // CTRADER_ENV — подсказка, но хост важнее согласовать с is_live аккаунта.
+    if let Ok(env_name) = env::var("CTRADER_ENV") {
+        let want_live = env_name.eq_ignore_ascii_case("live");
+        if want_live != is_live_account {
+            eprintln!(
+                "предупреждение: CTRADER_ENV={env_name}, но аккаунт is_live={is_live_account} — берём хост по аккаунту"
+            );
+        }
+    }
     cfg.command_timeout = Duration::from_secs(30);
     cfg.auto_reconnect = false;
     OpenApiClient::new(cfg)
+}
+
+fn live_client() -> OpenApiClient {
+    load_env();
+    let env_name = env::var("CTRADER_ENV").unwrap_or_else(|_| "demo".into());
+    live_client_for(env_name.eq_ignore_ascii_case("live"))
 }
 
 #[tokio::test]
@@ -78,22 +92,23 @@ async fn live_oauth_session_accounts_и_trader() {
             )
         });
 
-    let client = live_client();
-    client.open().await.expect("open");
-    client
+    // Список аккаунтов можно получить с любого хоста после application_auth.
+    let probe = live_client();
+    probe.open().await.expect("open");
+    probe
         .application_auth(&client_id, &client_secret)
         .await
         .expect("application_auth");
-    let accounts = client
+    let accounts = probe
         .accounts_by_access_token(&session.access_token)
         .await
         .expect("accounts");
+    probe.close().await;
+
     assert!(
         !accounts.ctid_trader_account.is_empty(),
         "ожидали хотя бы один аккаунт"
     );
-    let env_name = env::var("CTRADER_ENV").unwrap_or_else(|_| "demo".into());
-    let want_live = env_name.eq_ignore_ascii_case("live");
     for a in &accounts.ctid_trader_account {
         eprintln!(
             "  account id={} is_live={:?} login={:?}",
@@ -101,31 +116,31 @@ async fn live_oauth_session_accounts_и_trader() {
         );
     }
 
-    let account_id = env_optional("CTRADER_ACCOUNT_ID")
-        .and_then(|s| s.parse().ok())
-        .or_else(|| {
+    let chosen = env_optional("CTRADER_ACCOUNT_ID")
+        .and_then(|s| s.parse::<u64>().ok())
+        .and_then(|id| {
             accounts
                 .ctid_trader_account
                 .iter()
-                .find(|a| a.is_live.unwrap_or(false) == want_live)
-                .map(|a| a.ctid_trader_account_id as i64)
+                .find(|a| a.ctid_trader_account_id == id)
         })
-        .unwrap_or_else(|| {
-            panic!(
-                "нет аккаунта под CTRADER_ENV={env_name} (нужен is_live={want_live}). \
-                 Задай CTRADER_ACCOUNT_ID или переключи env / выдачу доступа."
-            )
-        });
-    eprintln!("выбран account_id={account_id} для env={env_name}");
+        .or_else(|| accounts.ctid_trader_account.first())
+        .expect("аккаунт");
 
+    let account_id = chosen.ctid_trader_account_id as i64;
+    let is_live = chosen.is_live.unwrap_or(false);
+    eprintln!("выбран account_id={account_id} is_live={is_live}");
+
+    let client = live_client_for(is_live);
+    client.open().await.expect("open matched host");
+    client
+        .application_auth(&client_id, &client_secret)
+        .await
+        .expect("application_auth on matched host");
     client
         .account_auth(account_id, &session.access_token)
         .await
-        .unwrap_or_else(|e| {
-            panic!(
-                "account_auth({account_id}): {e}. Demo-аккаунты — только demo.ctraderapi.com, live — только live."
-            )
-        });
+        .unwrap_or_else(|e| panic!("account_auth({account_id}): {e}"));
     let trader = client.trader(account_id).await.expect("trader");
     assert_eq!(trader.ctid_trader_account_id, account_id);
     eprintln!(
