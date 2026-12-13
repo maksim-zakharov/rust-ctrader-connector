@@ -1,0 +1,61 @@
+[package]
+name = "rust-ctrader-connector"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Rust client for cTrader Open API (Protobuf over TLS TCP / WSS + REST OAuth)"
+license = "MIT"
+readme = "README.md"
+keywords = ["ctrader", "open-api", "trading", "protobuf"]
+categories = ["api-bindings", "asynchronous"]
+repository = "https://github.com/maksim-zakharov/rust-ctrader-connector"
+
+[features]
+default = []
+live = ["dep:dotenvy"]
+
+[dependencies]
+bytes = "1"
+futures-util = "0.3"
+http = "1"
+prost = "0.13"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-rustls = "0.26"
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+tracing = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+webpki-roots = "0.26"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pki-types = "1"
+async-trait = "0.1"
+dashmap = "6"
+parking_lot = "0.12"
+rand = "0.8"
+dotenvy = { version = "0.15", optional = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[build-dependencies]
+prost-build = "0.13"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time", "test-util"] }
+wiremock = "0.6"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = "0.26"
+rcgen = "0.13"
+rustls-pemfile = "2"
+
+[[bin]]
+name = "mock-server"
+path = "src/bin/mock_server.rs"
+required-features = []
+
+[package.metadata.docs.rs]
+all-features = true
