@@ -38,14 +38,8 @@ impl ConnectClient {
         }
     }
 
-    fn bearer_headers(access_token: &str) -> Result<reqwest::header::HeaderMap> {
+    fn json_headers() -> Result<reqwest::header::HeaderMap> {
         let mut headers = reqwest::header::HeaderMap::new();
-        headers.insert(
-            reqwest::header::AUTHORIZATION,
-            format!("Bearer {access_token}")
-                .parse()
-                .map_err(|e| Error::http(format!("header: {e}")))?,
-        );
         headers.insert(
             reqwest::header::ACCEPT,
             "application/json"
@@ -55,12 +49,13 @@ impl ConnectClient {
         Ok(headers)
     }
 
-    /// GET /profile.
+    /// GET /profile (`oauth_token` query — так требует Spotware Connect).
     pub async fn profile(&self, access_token: &str) -> Result<Value> {
         let resp = self
             .http
             .get(format!("{}/profile", self.base_url))
-            .headers(Self::bearer_headers(access_token)?)
+            .headers(Self::json_headers()?)
+            .query(&[("oauth_token", access_token)])
             .send()
             .await
             .map_err(|e| Error::http(e.to_string()))?;
@@ -72,12 +67,13 @@ impl ConnectClient {
         serde_json::from_str(&body).map_err(|e| Error::http(e.to_string()))
     }
 
-    /// GET /tradingaccounts.
+    /// GET /tradingaccounts (`oauth_token` query).
     pub async fn trading_accounts(&self, access_token: &str) -> Result<Vec<Value>> {
         let resp = self
             .http
             .get(format!("{}/tradingaccounts", self.base_url))
-            .headers(Self::bearer_headers(access_token)?)
+            .headers(Self::json_headers()?)
+            .query(&[("oauth_token", access_token)])
             .send()
             .await
             .map_err(|e| Error::http(e.to_string()))?;
@@ -107,15 +103,15 @@ pub async fn trading_accounts(access_token: &str) -> Result<Vec<Value>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wiremock::matchers::{header, method, path};
+    use wiremock::matchers::{method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     #[tokio::test]
-    async fn profile_шлёт_bearer_и_парсит_json() {
+    async fn profile_шлёт_oauth_token_и_парсит_json() {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/profile"))
-            .and(header("Authorization", "Bearer tok123"))
+            .and(query_param("oauth_token", "tok123"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "nickname": "trader"
             })))
