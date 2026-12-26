@@ -9,6 +9,7 @@ readme = "README.md"
 keywords = ["ctrader", "open-api", "trading", "protobuf"]
 categories = ["api-bindings", "asynchronous"]
 repository = "https://github.com/maksim-zakharov/rust-ctrader-connector"
+publish = false
 
 [features]
 default = []
@@ -59,6 +60,3 @@ path = "src/bin/mock_server.rs"
 [[bin]]
 name = "oauth-login"
 path = "src/bin/oauth_login.rs"
-
-[package.metadata.docs.rs]
-all-features = true

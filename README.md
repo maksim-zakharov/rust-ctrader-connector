@@ -9,11 +9,13 @@ Rust-клиент [cTrader Open API](https://help.ctrader.com/open-api/).
 
 > Не официальный продукт Spotware.
 
+Внутренний крейт: на crates.io не публикуется.
+
 ## Quickstart
 
 ```toml
 [dependencies]
-rust-ctrader-connector = { git = "https://github.com/maksim-zakharov/rust-ctrader-connector" }
+rust-ctrader-connector = { path = "../rust-ctrader-connector" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 ```
 

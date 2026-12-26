@@ -29,6 +29,11 @@ cargo test --features live --test live_demo -- --ignored --nocapture
 - `src/mock_server.rs` — локальный backend для e2e
 - `tests/e2e_mock.rs`, `tests/api_methods.rs`, `tests/live_demo.rs`
 
+## Публикация
+
+Крейт внутренний: `publish = false`. На crates.io не публиковать.
+Потребители подключают его локальным `path` к соседнему репозиторию.
+
 ## Конвенции
 
 - Публичный API и идентификаторы — на английском; комментарии/`tracing` — можно на русском.
